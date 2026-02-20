@@ -1,0 +1,231 @@
+{
+    "rounds": [
+        {
+            "questions": [
+                {
+                    "text": "What style of opening animation would you prefer for the crates?",
+                    "type": "select",
+                    "options": [
+                        "Spinning wheel (reveals reward slowly)",
+                        "Simple chest opening",
+                        "Instant (shows reward immediately)",
+                        "Particle explosion (fireworks and effects)"
+                    ]
+                },
+                {
+                    "text": "Should players be able to see a preview of the possible rewards before they open a crate?",
+                    "type": "select",
+                    "options": [
+                        "Yes, show all rewards and their chances",
+                        "Yes, but hide the exact chances",
+                        "No, keep it a total surprise"
+                    ]
+                },
+                {
+                    "text": "How should players access 'virtual' crates that aren't physical blocks in the world?",
+                    "type": "text"
+                },
+                {
+                    "text": "Should the mod include its own custom 'Crate' block, or should it use existing Minecraft blocks like Chests or Barrels?",
+                    "type": "select",
+                    "options": [
+                        "Add a new custom Crate block with a unique look",
+                        "Use existing Minecraft blocks (Chests, Barrels, etc.)",
+                        "Both (configurable per crate type)"
+                    ]
+                },
+                {
+                    "text": "When someone wins a rare reward, should it be announced in the chat for everyone to see?",
+                    "type": "select",
+                    "options": [
+                        "Yes, announce all rewards",
+                        "Only announce rare rewards",
+                        "No announcements (private only)"
+                    ]
+                }
+            ],
+            "answers": [
+                "Spinning wheel (reveals reward slowly)",
+                "Yes, show all rewards and their chances",
+                "Command prompt",
+                "Add a new custom Crate block with a unique look",
+                "Only announce rare rewards"
+            ]
+        },
+        {
+            "questions": [
+                {
+                    "text": "How should the game decide which rewards are 'rare' enough to announce in chat?",
+                    "type": "select",
+                    "options": [
+                        "Anything with a low chance (like 1% or less)",
+                        "Only rewards you manually mark as 'rare' in the settings",
+                        "Both - anything low-chance or manually marked"
+                    ]
+                },
+                {
+                    "text": "What should happen if a player's inventory is full when they open a crate?",
+                    "type": "select",
+                    "options": [
+                        "Drop the rewards on the ground at their feet",
+                        "Store them in a 'Claim' menu for later",
+                        "Prevent the crate from opening at all"
+                    ]
+                },
+                {
+                    "text": "For the 'Spinning Wheel' animation, would you like it to play a sound effect as items tick past?",
+                    "type": "select",
+                    "options": [
+                        "Yes, a 'clicking' sound like a real prize wheel",
+                        "No sound, just the visual animation"
+                    ]
+                },
+                {
+                    "text": "How should players get the keys needed to open these crates?",
+                    "type": "text"
+                },
+                {
+                    "text": "When using the command to open a 'virtual' crate, how should it work?",
+                    "type": "select",
+                    "options": [
+                        "Type a command to see a menu of all your crates",
+                        "Type a specific command for each crate (like /open silver)"
+                    ]
+                },
+                {
+                    "text": "Should players be able to use an in-game menu to create and edit crates, or will you do it all through the configuration files?",
+                    "type": "select",
+                    "options": [
+                        "In-game menu (easier to use)",
+                        "Configuration files (more advanced options)",
+                        "Both (use the menu for quick changes, files for deep setup)"
+                    ]
+                }
+            ],
+            "answers": [
+                "Only rewards you manually mark as 'rare' in the settings",
+                "Store them in a 'Claim' menu for later",
+                "Yes, a 'clicking' sound like a real prize wheel",
+                "a command only able be done by people with the specific permissions needed.",
+                "Type a command to see a menu of all your crates",
+                "Both (use the menu for quick changes, files for deep setup)"
+            ]
+        },
+        {
+            "questions": [
+                {
+                    "text": "How should players open the 'Claim' menu to get rewards they couldn't fit in their inventory?",
+                    "type": "select",
+                    "options": [
+                        "Type a command like /claim",
+                        "Click a button in the main crate menu",
+                        "A message reminds them when they log in"
+                    ]
+                },
+                {
+                    "text": "How should the physical Crate block behave when a player interacts with it?",
+                    "type": "select",
+                    "options": [
+                        "Right-click with a key to start the animation immediately",
+                        "Right-click to open a preview menu first, then click to open",
+                        "Left-click to preview and Right-click to open"
+                    ]
+                },
+                {
+                    "text": "Do you want unique keys for every crate, or should keys be shared between them?",
+                    "type": "select",
+                    "options": [
+                        "Each crate has its own unique key item",
+                        "Keys are shared (e.g., a 'Gold Key' works for all Gold crates)",
+                        "One 'Universal Key' that is configured for each crate"
+                    ]
+                },
+                {
+                    "text": "Should the Crate block's appearance change based on the type of crate it is?",
+                    "type": "select",
+                    "options": [
+                        "Yes, different colors or textures for each crate",
+                        "No, use one standard look for all crates"
+                    ]
+                },
+                {
+                    "text": "Would you like a 'Mass Open' feature to open many crates at the same time?",
+                    "type": "select",
+                    "options": [
+                        "Yes, allow opening many at once with a summary of rewards",
+                        "No, only one at a time to keep the spinning animation special"
+                    ]
+                },
+                {
+                    "text": "For Pixelmon rewards, would you like a simple way to reward a specific Pokemon?",
+                    "type": "select",
+                    "options": [
+                        "Yes, let me easily specify the Pokemon and its Level",
+                        "No, I will just use commands (like /pokegive) to give Pokemon"
+                    ]
+                }
+            ],
+            "answers": [
+                "Click a button in the main crate menu",
+                "Left-click to preview and Right-click to open",
+                "Each crate has its own unique key item",
+                "Yes, different colors or textures for each crate",
+                "Yes, allow opening many at once with a summary of rewards",
+                "Yes, let me easily specify the Pokemon and its Level"
+            ]
+        },
+        {
+            "questions": [
+                {
+                    "text": "When opening many crates at once (Mass Open), how would you like to choose the quantity?",
+                    "type": "select",
+                    "options": [
+                        "A slider in the menu",
+                        "An 'Open All' button",
+                        "Typing the number in a box"
+                    ]
+                },
+                {
+                    "text": "For Pokémon rewards, would you like to easily set extra details like 'Shiny' status or a specific 'Form' (like Alolan)?",
+                    "type": "select",
+                    "options": [
+                        "Yes, let me easily toggle Shiny and Form",
+                        "No, Species and Level is enough"
+                    ]
+                },
+                {
+                    "text": "Should 'Virtual' crates use physical key items from your inventory, or should the keys also be virtual (a number displayed in the menu)?",
+                    "type": "select",
+                    "options": [
+                        "Physical key items",
+                        "Virtual keys (a counter in the menu)"
+                    ]
+                },
+                {
+                    "text": "How long should items stay in the 'Claim' menu if a player's inventory was full?",
+                    "type": "select",
+                    "options": [
+                        "They stay forever until claimed",
+                        "They expire after a certain amount of time",
+                        "They are lost if the player logs out"
+                    ]
+                },
+                {
+                    "text": "Would you like the mod to come with several built-in crate designs (like Gold, Iron, and Crystal) that you can easily pick from?",
+                    "type": "select",
+                    "options": [
+                        "Yes, provide built-in designs",
+                        "No, I want to use my own custom textures for everything"
+                    ]
+                }
+            ],
+            "answers": [
+                "A slider in the menu",
+                "Yes, let me easily toggle Shiny and Form",
+                "Virtual keys (a counter in the menu)",
+                "They stay forever until claimed",
+                "Yes, provide built-in designs"
+            ]
+        }
+    ]
+}

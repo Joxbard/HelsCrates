@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "helscrates:block/common_crate_top",
+    "north": "helscrates:block/common_crate_front",
+    "south": "helscrates:block/common_crate_side",
+    "east": "helscrates:block/common_crate_side",
+    "west": "helscrates:block/common_crate_side",
+    "up": "helscrates:block/common_crate_top",
+    "down": "helscrates:block/common_crate_top"
+  }
+}

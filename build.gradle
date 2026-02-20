@@ -1,0 +1,128 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.gradle.userdev' version '7.0.163'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(project.java_version.toInteger())
+
+runs {
+    configureEach {
+        systemProperty 'forge.logging.markers', 'REGISTRIES'
+        systemProperty 'forge.logging.console.level', 'debug'
+        modSource project.sourceSets.main
+    }
+
+    client {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+    }
+
+    server {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+        programArgument '--nogui'
+    }
+
+    gameTestServer {
+        systemProperty 'forge.enabledGameTestNamespaces', project.mod_id
+    }
+
+    data {
+        programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // Google's Maven mirror (helps avoid Maven Central rate limiting in CI)
+    maven { url = 'https://maven-central.storage.googleapis.com' }
+    mavenCentral()
+    flatDir {
+        dirs 'libs'
+    }
+}
+
+// Pixelmon dependency from local libs directory (downloaded by the PlayerGames pipeline).
+//
+// Prefer the expected filename (derived from gradle.properties), but fall back to any Pixelmon jar
+// in libs/ to avoid brittle failures if environment-provided versions include whitespace/newlines.
+def expectedPixelmonJar = file("libs/Pixelmon-${minecraft_version}-${pixelmon_version}-universal.jar")
+def pixelmonJars = expectedPixelmonJar.exists()
+    ? files(expectedPixelmonJar)
+    : fileTree(dir: "libs", include: ["Pixelmon-*-universal.jar", "Pixelmon-*.jar"])
+
+if (!expectedPixelmonJar.exists()) {
+    def candidateNames = pixelmonJars.files.collect { it.name }.sort()
+    if (!candidateNames.isEmpty()) {
+        println("[Pixelmon] Expected JAR not found (${expectedPixelmonJar.name}); using: ${candidateNames.join(', ')}")
+    }
+}
+
+if (pixelmonJars.files.isEmpty()) {
+    throw new GradleException("Pixelmon dependency JAR missing in libs/. Expected: ${expectedPixelmonJar.name}")
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neo_version}"
+    implementation pixelmonJars
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+        minecraft_version   : minecraft_version,
+        neo_version         : neo_version,
+        mod_id              : mod_id,
+        mod_name            : mod_name,
+        mod_version         : mod_version,
+        mod_authors         : mod_authors,
+        mod_description     : mod_description
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties + [project: project]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        maven {
+            url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+    manifest {
+        attributes([
+            'Specification-Title'     : mod_id,
+            'Specification-Vendor'    : mod_authors,
+            'Specification-Version'   : '1',
+            'Implementation-Title'    : project.name,
+            'Implementation-Version'  : project.jar.archiveVersion,
+            'Implementation-Vendor'   : mod_authors
+        ])
+    }
+}
