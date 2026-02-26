@@ -1,0 +1,36 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "helscrates:block/ultraball_crate_3d",
+    "body": "helscrates:block/ultraball_crate_3d",
+    "lid": "helscrates:block/crate_lid"
+  },
+  "elements": [
+    {
+      "name": "Body",
+      "from": [0, 0, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "north": { "uv": [0, 2, 16, 16], "texture": "#body" },
+        "south": { "uv": [0, 2, 16, 16], "texture": "#body" },
+        "east":  { "uv": [0, 2, 16, 16], "texture": "#body" },
+        "west":  { "uv": [0, 2, 16, 16], "texture": "#body" },
+        "up":    { "uv": [0, 0, 16, 14], "texture": "#body" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#body" }
+      }
+    },
+    {
+      "name": "Lid",
+      "from": [0, 14, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2], "texture": "#lid" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#lid" },
+        "east":  { "uv": [0, 0, 16, 2], "texture": "#lid" },
+        "west":  { "uv": [0, 0, 16, 2], "texture": "#lid" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#lid" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#lid" }
+      }
+    }
+  ]
+}

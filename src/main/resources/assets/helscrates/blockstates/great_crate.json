@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "opening=false": { "model": "helscrates:block/great_crate" },
+    "opening=true": { "model": "helscrates:block/great_crate" }
+  }
+}

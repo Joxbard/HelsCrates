@@ -7,25 +7,27 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 public record CrateEditPayload(String crateId, String configJson) implements CustomPacketPayload {
-    
-    public static final CustomPacketPayload.Type<CrateEditPayload> TYPE = 
-        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(HelsCrates.MOD_ID, "crate_edit"));
-    
-    public static final StreamCodec<RegistryFriendlyByteBuf, CrateEditPayload> STREAM_CODEC = 
-        StreamCodec.of(
-            CrateEditPayload::encode,
-            CrateEditPayload::new
-        );
-    
-    public CrateEditPayload(RegistryFriendlyByteBuf buf) {
-        this(buf.readUtf(), buf.readUtf());
-    }
-    
-    public static void encode(RegistryFriendlyByteBuf buf, CrateEditPayload payload) {
-        buf.writeUtf(payload.crateId);
-        buf.writeUtf(payload.configJson);
-    }
-    
+
+    // Keep this consistent with your other payloads
+    public static final Type<CrateEditPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(HelsCrates.MOD_ID, "crate_edit"));
+
+    // Adjust if you expect very large configs
+    private static final int MAX_ID_LEN = 256;
+    private static final int MAX_JSON_LEN = 2_000_000;
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, CrateEditPayload> STREAM_CODEC =
+            StreamCodec.of(
+                    (buf, pkt) -> {
+                        buf.writeUtf(pkt.crateId(), MAX_ID_LEN);
+                        buf.writeUtf(pkt.configJson(), MAX_JSON_LEN);
+                    },
+                    buf -> new CrateEditPayload(
+                            buf.readUtf(MAX_ID_LEN),
+                            buf.readUtf(MAX_JSON_LEN)
+                    )
+            );
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;

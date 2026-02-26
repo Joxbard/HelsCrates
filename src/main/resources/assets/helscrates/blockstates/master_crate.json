@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "opening=false": { "model": "helscrates:block/master_crate" },
+    "opening=true": { "model": "helscrates:block/master_crate" }
+  }
+}

@@ -7,12 +7,13 @@ import com.helscrates.api.RewardType;
 import com.pixelmonmod.pixelmon.api.pokemon.Pokemon;
 import com.pixelmonmod.pixelmon.api.pokemon.PokemonBuilder;
 import com.pixelmonmod.pixelmon.api.pokemon.ability.Ability;
-import com.pixelmonmod.pixelmon.api.registries.PixelmonSpecies;
 import com.pixelmonmod.pixelmon.api.pokemon.species.Species;
 import com.pixelmonmod.pixelmon.api.pokemon.species.Stats;
 import com.pixelmonmod.pixelmon.api.pokemon.species.abilities.Abilities;
+import com.pixelmonmod.pixelmon.api.registries.PixelmonSpecies;
 import com.pixelmonmod.pixelmon.api.storage.StorageProxy;
 import com.pixelmonmod.pixelmon.battles.attacks.Attack;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -28,7 +29,10 @@ public class PokemonRewardType implements RewardType {
     private final int level;
     private final int weight;
     private final boolean guaranteed;
-    private final String customName;
+
+    // ✅ store display_name safely as JSON element (string OR component JSON)
+    private final JsonElement displayNameEl;
+
     private final JsonObject extraData;
 
     public PokemonRewardType(JsonObject json) {
@@ -36,8 +40,9 @@ public class PokemonRewardType implements RewardType {
         this.level = json.has("level") ? json.get("level").getAsInt() : 5;
         this.weight = json.has("weight") ? json.get("weight").getAsInt() : 1;
         this.guaranteed = json.has("guaranteed") && json.get("guaranteed").getAsBoolean();
-        this.customName = json.has("display_name") ? json.get("display_name").getAsString() : null;
-        this.extraData = json.has("data") ? json.getAsJsonObject("data") : new JsonObject();
+
+        this.displayNameEl = json.has("display_name") ? json.get("display_name") : null;
+        this.extraData = json.has("data") && json.get("data").isJsonObject() ? json.getAsJsonObject("data") : new JsonObject();
     }
 
     @Override
@@ -75,9 +80,10 @@ public class PokemonRewardType implements RewardType {
             } catch (Exception ignored) {}
         }
 
-        // Nickname (lenient)
-        if (customName != null && !customName.isBlank()) {
-            try { builder.nickname(customName); } catch (Exception ignored) {}
+        // ✅ Nickname: resolve display_name properly (string OR JSON component)
+        String nick = resolveNickname(player.level().registryAccess());
+        if (nick != null && !nick.isBlank()) {
+            try { builder.nickname(nick); } catch (Exception ignored) {}
         }
 
         // Held item (lenient + safe parse)
@@ -94,8 +100,7 @@ public class PokemonRewardType implements RewardType {
             }
         }
 
-        // ✅ Ability (lenient + actually sticks): use ability SLOT, not RegistryValue.of(...)
-        // PokemonBuilder#abilitySlot overrides the initialize algorithm. :contentReference[oaicite:2]{index=2}
+        // Ability (lenient)
         if (extraData.has("ability") && extraData.get("ability").isJsonPrimitive()) {
             String abilityRaw = safeString(extraData.get("ability").getAsString());
             if (abilityRaw != null) {
@@ -131,21 +136,185 @@ public class PokemonRewardType implements RewardType {
             return;
         }
 
-        player.sendSystemMessage(Component.literal("You received " + getDisplayText() + "!"));
+        // ✅ show nickname in the receive message too
+        player.sendSystemMessage(Component.literal("You received " + getDisplayText(player.level().registryAccess()) + "!"));
     }
 
+    // ----------------------------
+    // ✅ PREVIEW HELPERS
+    // ----------------------------
+
+    /** Used by CratePreviewScreen for shiny “pop”. */
+    public boolean isShiny() {
+        return extraData.has("shiny")
+                && extraData.get("shiny").isJsonPrimitive()
+                && safeBool(extraData.get("shiny"));
+    }
+
+    /**
+     * ✅ Returns the Pixelmon sprite texture location for this reward.
+     * CratePreviewScreen will blit() this texture directly.
+     *
+     * Note: Keep this method free of net.minecraft.client.* references
+     * to avoid dedicated-server classloading issues.
+     */
+    public ResourceLocation getSpriteLocation() {
+        if (!ModList.get().isLoaded("pixelmon")) return null;
+
+        try {
+            PokemonBuilder builder = PokemonBuilder.builder()
+                    .species(normalizeSpecies(species))
+                    .level(Math.max(1, level));
+
+            // Palette (lenient)
+            if (extraData.has("palette") && extraData.get("palette").isJsonPrimitive()) {
+                String palette = safeString(extraData.get("palette").getAsString());
+                if (palette != null) {
+                    try { builder.palette(palette); } catch (Exception ignored) {}
+                }
+            }
+
+            // Shiny (lenient)
+            if (isShiny()) {
+                try { builder.shiny(true); } catch (Exception ignored) {}
+            }
+
+            Pokemon p = builder.build();
+            return p.getSprite();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Fallback icon as ItemStack (still used if sprite fails).
+     */
+    public ItemStack getIconStack() {
+        if (!ModList.get().isLoaded("pixelmon")) {
+            return new ItemStack(Items.NAME_TAG);
+        }
+
+        ItemStack s = tryItem("pixelmon:poke_ball");
+        if (!s.isEmpty()) return s;
+
+        return new ItemStack(Items.NAME_TAG);
+    }
+
+    private static ItemStack tryItem(String id) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        if (rl == null) return ItemStack.EMPTY;
+
+        Item item = BuiltInRegistries.ITEM.get(rl);
+        if (item == Items.AIR) return ItemStack.EMPTY;
+
+        return new ItemStack(item, 1);
+    }
+
+    // ----------------------------
+    // RewardType impl
+    // ----------------------------
+
+    /**
+     * Used by GUI list. If you want nickname displayed in the preview list, this MUST use display_name.
+     */
     @Override
     public String getDisplayText() {
-        String shinyText = (extraData.has("shiny") && extraData.get("shiny").isJsonPrimitive() && extraData.get("shiny").getAsBoolean())
-                ? "Shiny " : "";
-        return shinyText + species + " (Lv. " + level + ")";
+        // We don't have RegistryAccess here (interface signature), so do best-effort.
+        // This still supports plain-string display_name reliably.
+        String nick = resolveNickname(RegistryAccess.EMPTY);
+        return formatDisplayText(nick);
+    }
+
+    /**
+     * ✅ Server-side accurate version (preferred for messages / anything with registry access).
+     */
+    public String getDisplayText(RegistryAccess access) {
+        String nick = resolveNickname(access);
+        return formatDisplayText(nick);
+    }
+
+    private String formatDisplayText(String nick) {
+        String shinyText = isShiny() ? "Shiny " : "";
+
+        if (nick != null && !nick.isBlank()) {
+            // Nickname first (what you asked for)
+            return shinyText + nick + " (Lv. " + level + ")";
+        }
+
+        // Fallback: species id prettified
+        return shinyText + prettySpeciesName(species) + " (Lv. " + level + ")";
     }
 
     @Override public int getWeight() { return weight; }
     @Override public boolean isGuaranteed() { return guaranteed; }
 
+    // ----------------------------
+    // ✅ display_name parsing
+    // ----------------------------
+
+    /**
+     * Supports:
+     *  - "display_name": "Sparky"
+     *  - "display_name": {"text":"Sparky","color":"gold"}
+     *  - "display_name": [{"text":"Spark"},{"text":"y"}]
+     */
+    private String resolveNickname(RegistryAccess access) {
+        if (displayNameEl == null) return null;
+
+        try {
+            if (displayNameEl.isJsonObject() || displayNameEl.isJsonArray()) {
+                Component c = Component.Serializer.fromJson(displayNameEl, access);
+                if (c != null) {
+                    String s = c.getString();
+                    return (s == null || s.isBlank()) ? null : s;
+                }
+                return null;
+            }
+
+            // primitive
+            String raw = displayNameEl.getAsString();
+            raw = safeString(raw);
+            if (raw == null) return null;
+
+            // If someone put a JSON string, try parsing it too
+            try {
+                Component c = Component.Serializer.fromJson(raw, access);
+                if (c != null) {
+                    String s = c.getString();
+                    return (s == null || s.isBlank()) ? raw : s;
+                }
+            } catch (Exception ignored) {}
+
+            return raw;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String prettySpeciesName(String raw) {
+        if (raw == null) return "Pikachu";
+        raw = raw.trim();
+        if (raw.isEmpty()) return "Pikachu";
+
+        // "mr_mime" -> "Mr Mime", "pikachu" -> "Pikachu"
+        String cleaned = raw.replace(':', ' ').replace('_', ' ').replace('-', ' ').trim();
+        String[] parts = cleaned.split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p.isEmpty()) continue;
+            sb.append(Character.toUpperCase(p.charAt(0)));
+            if (p.length() > 1) sb.append(p.substring(1).toLowerCase());
+            sb.append(' ');
+        }
+        String out = sb.toString().trim();
+        return out.isEmpty() ? raw : out;
+    }
+
+    // ----------------------------
+    // Ability helpers
+    // ----------------------------
+
     private static void tryApplyAbilityBySlotLenient(PokemonBuilder builder, String speciesName, String abilityRaw) {
-        // Lookup species from registry. :contentReference[oaicite:3]{index=3}
         Species sp;
         try {
             sp = PixelmonSpecies.fromName(speciesName).getValue().orElse(null);
@@ -154,7 +323,6 @@ public class PokemonRewardType implements RewardType {
         }
         if (sp == null) return;
 
-        // Use the first/default form’s ability table. Stats#getAbilities exists on modern API. :contentReference[oaicite:4]{index=4}
         Stats form;
         try {
             form = sp.getFirstForm();
@@ -173,7 +341,6 @@ public class PokemonRewardType implements RewardType {
 
         String want = normalizeAbilityName(abilityRaw);
 
-        // Normal abilities
         try {
             Ability[] normal = abilities.getAbilities();
             if (normal != null) {
@@ -187,7 +354,6 @@ public class PokemonRewardType implements RewardType {
             }
         } catch (Exception ignored) {}
 
-        // Hidden ability (usually only one, slot index doesn’t matter much; we set slot=0 + usesHiddenAbility=true)
         try {
             Ability[] hidden = abilities.getHiddenAbilities();
             if (hidden != null) {
@@ -199,8 +365,11 @@ public class PokemonRewardType implements RewardType {
                 }
             }
         } catch (Exception ignored) {}
-        // lenient: if not found, do nothing
     }
+
+    // ----------------------------
+    // Normalizers / safe
+    // ----------------------------
 
     private static String normalizeSpecies(String raw) {
         if (raw == null) return "pikachu";
@@ -208,7 +377,6 @@ public class PokemonRewardType implements RewardType {
     }
 
     private static String normalizeAbilityName(String raw) {
-        // "Lightning Rod" / "lightning_rod" / "lightningrod" -> "lightningrod"
         if (raw == null) return "";
         return raw.trim().toLowerCase().replace(" ", "").replace("_", "").replace("-", "");
     }
@@ -217,5 +385,10 @@ public class PokemonRewardType implements RewardType {
         if (s == null) return null;
         s = s.trim();
         return s.isEmpty() ? null : s;
+    }
+
+    private static boolean safeBool(JsonElement el) {
+        try { return el != null && el.isJsonPrimitive() && el.getAsBoolean(); }
+        catch (Exception ignored) { return false; }
     }
 }

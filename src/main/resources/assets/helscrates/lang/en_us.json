@@ -1,5 +1,13 @@
 {
   "block.helscrates.common_crate": "Common Crate",
+  "block.helscrates.poke_crate": "Poke Crate",
+  "block.helscrates.great_crate": "Great Crate",
+  "block.helscrates.ultra_crate": "Ultra Crate",
+  "block.helscrates.master_crate": "Master Crate",
   "item.helscrates.common_key": "Common Key",
+  "item.helscrates.poke_key": "Poke Key",
+  "item.helscrates.great_key": "Great Key",
+  "item.helscrates.ultra_key": "Ultra Key",
+  "item.helscrates.master_key": "Master Key",
   "itemGroup.helscrates.helscrates_tab": "Hels Crates"
 }

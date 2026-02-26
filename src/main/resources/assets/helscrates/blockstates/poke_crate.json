@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "opening=false": { "model": "helscrates:block/poke_crate" },
+    "opening=true": { "model": "helscrates:block/poke_crate" }
+  }
+}
